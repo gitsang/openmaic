@@ -6,7 +6,6 @@ import {
   scaledStepDeadlines,
   StepTimeoutError,
   stepDeadlineMultiplier,
-  STEP_DEADLINES_MS,
   withDeadline,
 } from '@/lib/server/generation/run/deadline';
 import { withRouteRetry } from '@/lib/server/generation/run/retry';
@@ -35,12 +34,17 @@ describe('step deadline multiplier', () => {
   });
 
   it('scales every budget, keeping their relative shape', () => {
+    // Expected values come from the default table (multiplier 1), never from
+    // STEP_DEADLINES_MS: that constant was scaled at module import by whatever
+    // OPENMAIC_STEP_DEADLINE_MULTIPLIER the suite's environment carries, so
+    // deriving expectations from it would double-scale and fail when set.
+    const defaults = scaledStepDeadlines(1);
     const scaled = scaledStepDeadlines(3);
     expect(scaled.sceneActions).toBe(180_000);
     expect(scaled.sceneContent).toBe(900_000);
     expect(scaled.narrationClip).toBe(90_000);
-    for (const step of Object.keys(STEP_DEADLINES_MS) as (keyof typeof STEP_DEADLINES_MS)[]) {
-      expect(scaled[step]).toBe(STEP_DEADLINES_MS[step] * 3);
+    for (const step of Object.keys(defaults) as (keyof typeof defaults)[]) {
+      expect(scaled[step]).toBe(defaults[step] * 3);
     }
   });
 });

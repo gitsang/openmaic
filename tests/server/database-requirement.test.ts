@@ -110,3 +110,37 @@ describe('the database requirement', () => {
     expect(startAssetCollectorSchedule).toHaveBeenCalledOnce();
   });
 });
+
+describe('the step-deadline multiplier', () => {
+  // The deadline table parses the multiplier at module import, but the
+  // generation runner's import in register() is caught: without the boot
+  // check a malformed value would leave the process serving with no runner.
+  it('exits the server at boot on a malformed multiplier, before anything starts', async () => {
+    vi.stubEnv('DATABASE_URL', 'postgres://boot/openmaic');
+    vi.stubEnv('OPENMAIC_STEP_DEADLINE_MULTIPLIER', '2.5');
+    const { register } = await import('@/instrumentation');
+
+    await expect(register()).rejects.toThrow(
+      /OPENMAIC_STEP_DEADLINE_MULTIPLIER must be an integer between 1 and 10/,
+    );
+
+    expect(exit).toHaveBeenCalledOnce();
+    expect(exit).toHaveBeenCalledWith(1);
+    expect(stderr).toHaveLength(1);
+    expect(stderr[0]).toMatch(
+      /^\[boot\] Invalid server configuration; the server will not start: OPENMAIC_STEP_DEADLINE_MULTIPLIER/,
+    );
+    expect(startAssetCollectorSchedule).not.toHaveBeenCalled();
+  });
+
+  it('boots with a valid multiplier', async () => {
+    vi.stubEnv('DATABASE_URL', 'postgres://boot/openmaic');
+    vi.stubEnv('OPENMAIC_STEP_DEADLINE_MULTIPLIER', '4');
+    const { register } = await import('@/instrumentation');
+
+    await expect(register()).resolves.toBeUndefined();
+
+    expect(exit).not.toHaveBeenCalled();
+    expect(startAssetCollectorSchedule).toHaveBeenCalledOnce();
+  });
+});

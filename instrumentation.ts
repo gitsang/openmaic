@@ -335,6 +335,13 @@ async function validateBootConfiguration(): Promise<void> {
   const { resolveAssetPendingTtlMs } = await import('@/lib/persistence/asset-pending-ttl');
   runConfigurationCheck(resolveAssetPendingTtlMs);
 
+  // The generation-run step-deadline multiplier, for the same reason: the
+  // deadline table parses it at module import, but the generation runner's
+  // import is caught below, so a malformed value would otherwise leave the
+  // process serving with no generation runner instead of failing startup.
+  const { stepDeadlineMultiplier } = await import('@/lib/server/generation/run/deadline');
+  runConfigurationCheck(stepDeadlineMultiplier);
+
   // Owner identity, for the same reason and at the same moment. A malformed
   // PERSISTENCE_SHARED_OWNER_ID or single-user setting, the two together, or a
   // setting a host registration would ignore,
